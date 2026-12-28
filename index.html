@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Abonnementenbeheer</title>
+<style>
+:root{--bg:#f4f5f3;--card:#fff;--ink:#1d2421;--mut:#65706b;--line:#dce0dc;--acc:#1f6f5c;--sel:#e3f0eb;--bad:#b3352b}
+@media(prefers-color-scheme:dark){:root{--bg:#141817;--card:#1e2422;--ink:#e9eeeb;--mut:#9aa6a0;--line:#323a37;--acc:#58b99f;--sel:#213a33;--bad:#ef7a6f}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:20px 16px 120px}
+h1{font-size:24px;margin:0}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:8px 14px}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
+button.bad{background:var(--bad);border-color:var(--bad);color:var(--bg);font-weight:600}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;max-width:640px}
+.panel label{display:block;font-weight:600;margin-bottom:6px}
+.panel input{width:100%;margin-bottom:12px}
+.tools{position:sticky;top:0;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px;padding:10px 0;z-index:2}
+.tools input{flex:1 1 220px;min-width:0}
+#msg{min-height:24px;margin:6px 0 10px;color:var(--mut)}
+#msg.err{color:var(--bad)}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px;list-style:none;padding:0;margin:0}
+#list label{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;height:100%}
+#list label:has(:checked){background:var(--sel);border-color:var(--acc)}
+#list input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--acc)}
+#list img{width:44px;height:44px;border-radius:50%;flex:none;background:var(--line)}
+.t{min-width:0;flex:1}
+.t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t small{color:var(--mut)}
+#list a{color:var(--acc);padding:10px 4px;font-size:14px}
+#bar{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:12px;z-index:3}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(480px,calc(100% - 32px))}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0 0 10px;font-size:20px}
+#names{max-height:40vh;overflow:auto;margin:0 0 16px;padding-left:20px}
+.row{display:flex;justify-content:flex-end;gap:8px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>YouTube-abonnementen</h1><button id="cfg">Instellingen</button></header>
+
+<form class="panel" id="setup" hidden>
+  <label for="cid">Google OAuth-client-ID</label>
+  <input id="cid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="….apps.googleusercontent.com">
+  <button class="main">Opslaan</button>
+</form>
+
+<button class="main" id="login" hidden>Inloggen met Google</button>
+
+<div class="tools" id="tools" hidden>
+  <input id="q" type="search" placeholder="Zoek kanaal" aria-label="Zoek kanaal">
+  <select id="sort" aria-label="Sorteren">
+    <option value="az">Naam A–Z</option>
+    <option value="old">Oudste abonnement eerst</option>
+    <option value="new">Nieuwste abonnement eerst</option>
+  </select>
+  <button id="all">Alles selecteren</button>
+  <button id="none">Selectie wissen</button>
+  <button id="reload">Vernieuwen</button>
+</div>
+<p id="msg" role="status"></p>
+<ul id="list"></ul>
+</main>
+
+<div id="bar" hidden>
+  <button id="undo" hidden>Ongedaan maken</button>
+  <button class="bad" id="go" disabled>Abonnement opzeggen</button>
+</div>
+
+<dialog id="dlg">
+  <h2 id="dt"></h2>
+  <ul id="names"></ul>
+  <div class="row"><button id="no">Annuleren</button><button class="bad" id="yes">Opzeggen</button></div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const API = 'https://www.googleapis.com/youtube/v3/subscriptions';
+const SCOPE = 'https://www.googleapis.com/auth/youtube.force-ssl';
+const store = {
+  get(){ try { return localStorage.getItem('yt-client-id') || ''; } catch { return ''; } },
+  set(v){ try { localStorage.setItem('yt-client-id', v); } catch {} }
+};
+let clientId = store.get(), token = '', subs = [], removed = [], busy = false;
+const selected = new Set();
+
+function msg(text, err = false){ $('msg').textContent = text; $('msg').className = err ? 'err' : ''; }
+
+function ui(){
+  $('setup').hidden = !!clientId;
+  $('login').hidden = !clientId || !!token;
+  $('tools').hidden = !subs.length && !token;
+  $('bar').hidden = !subs.length && !removed.length;
+  $('undo').hidden = !removed.length;
+  $('undo').textContent = `Ongedaan maken (${removed.length})`;
+  $('go').textContent = selected.size ? `Abonnement opzeggen (${selected.size})` : 'Abonnement opzeggen';
+  $('go').disabled = busy || !selected.size || !token;
+  for (const id of ['undo','reload','all','none']) $(id).disabled = busy || !token;
+  document.querySelectorAll('#list input').forEach(i => i.disabled = busy);
+}
+
+function visible(){
+  const q = $('q').value.trim().toLowerCase(), s = $('sort').value;
+  return subs.filter(x => x.title.toLowerCase().includes(q)).sort((a, b) =>
+    s === 'az' ? a.title.localeCompare(b.title, 'nl') :
+    s === 'old' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
+}
+
+function render(){
+  $('list').replaceChildren(...visible().map(s => {
+    const li = document.createElement('li'), label = document.createElement('label');
+    const box = document.createElement('input'), img = document.createElement('img');
+    const t = document.createElement('span'), b = document.createElement('b'), d = document.createElement('small');
+    const a = document.createElement('a');
+    box.type = 'checkbox'; box.checked = selected.has(s.id);
+    box.onchange = () => { box.checked ? selected.add(s.id) : selected.delete(s.id); ui(); };
+    img.src = s.thumb; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+    t.className = 't'; b.textContent = s.title;
+    d.textContent = 'Sinds ' + new Date(s.date).toLocaleDateString('nl-NL', {day:'numeric', month:'short', year:'numeric'});
+    a.href = 'https://www.youtube.com/channel/' + encodeURIComponent(s.channelId);
+    a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Bekijk';
+    t.append(b, d); label.append(box, img, t, a); li.append(label);
+    return li;
+  }));
+  ui();
+}
+
+async function call(url, opts = {}){
+  const r = await fetch(url, {...opts, headers: {Authorization: 'Bearer ' + token, ...(opts.body ? {'Content-Type':'application/json'} : {})}});
+  if (r.status === 204) return null;
+  const j = await r.json().catch(() => ({}));
+  if (r.ok) return j;
+  const reason = j.error?.errors?.[0]?.reason || '';
+  const e = new Error(
+    r.status === 401 ? 'Sessie verlopen. Log opnieuw in.' :
+    reason === 'quotaExceeded' ? 'Het dagquotum van de YouTube-API is op. Morgen kun je verder.' :
+    reason === 'accessNotConfigured' ? 'YouTube Data API v3 staat nog niet aan in je Google Cloud-project.' :
+    (j.error?.message || 'Fout ' + r.status).replace(/<[^>]*>/g, ''));
+  e.reason = reason;
+  e.stop = r.status === 401 || /quota|rateLimit|accessNotConfigured/i.test(reason);
+  if (r.status === 401) token = '';
+  throw e;
+}
+
+async function run(fn){
+  if (busy) return;
+  busy = true; ui();
+  try { await fn(); } catch (e) { msg(e.message, true); }
+  busy = false; render();
+}
+
+async function load(){
+  msg('Abonnementen laden…');
+  const found = new Map(); let page = '';
+  do {
+    const p = new URLSearchParams({part:'snippet', mine:'true', maxResults:'50', order:'alphabetical'});
+    if (page) p.set('pageToken', page);
+    const j = await call(API + '?' + p);
+    for (const i of j.items || []) found.set(i.id, {
+      id: i.id, title: i.snippet.title, date: i.snippet.publishedAt,
+      channelId: i.snippet.resourceId.channelId, thumb: i.snippet.thumbnails?.default?.url || ''
+    });
+    page = j.nextPageToken || '';
+    msg(`${found.size} kanalen geladen…`);
+  } while (page);
+  subs = [...found.values()];
+  for (const id of [...selected]) if (!found.has(id)) selected.delete(id);
+  msg(`${subs.length} abonnementen`);
+}
+
+async function unsubscribe(){
+  const todo = subs.filter(s => selected.has(s.id)), failed = [];
+  removed = []; let done = 0, stop = '';
+  for (const s of todo) {
+    msg(`Opzeggen: ${done + 1} van ${todo.length}, ${s.title}`);
+    try {
+      try { await call(API + '?id=' + encodeURIComponent(s.id), {method:'DELETE'}); removed.push(s); }
+      catch (e) { if (e.reason !== 'subscriptionNotFound') throw e; }
+      subs = subs.filter(x => x.id !== s.id); selected.delete(s.id); done++;
+    } catch (e) {
+      if (e.stop) { stop = e.message; break; }
+      failed.push(`${s.title} (${e.message})`);
+    }
+  }
+  msg(`${done} opgezegd, ${subs.length} over.` + (failed.length ? ' Mislukt: ' + failed.join(', ') + '.' : '') + (stop ? ' ' + stop : ''), !!(failed.length || stop));
+}
+
+async function undo(){
+  const todo = [...removed], total = todo.length; let done = 0;
+  for (const s of todo) {
+    msg(`Opnieuw abonneren: ${done + 1} van ${total}, ${s.title}`);
+    try {
+      await call(API + '?part=snippet', {method:'POST', body: JSON.stringify({snippet:{resourceId:{kind:'youtube#channel', channelId:s.channelId}}})});
+    } catch (e) { if (e.reason !== 'subscriptionDuplicate') throw e; }
+    removed = removed.filter(x => x !== s); done++;
+  }
+  await load();
+}
+
+$('setup').onsubmit = e => {
+  e.preventDefault();
+  const v = $('cid').value.trim();
+  if (!v.endsWith('.apps.googleusercontent.com')) return msg('Een client-ID eindigt op .apps.googleusercontent.com', true);
+  clientId = v; store.set(v); msg(''); ui();
+};
+$('cfg').onclick = () => { $('cid').value = clientId; $('setup').hidden = !$('setup').hidden; };
+$('login').onclick = () => {
+  if (location.protocol === 'file:') return msg('Open de app via http://localhost of https. Google-login werkt niet vanuit een los bestand.', true);
+  if (!window.google?.accounts?.oauth2) return msg('Google-login is niet geladen. Controleer je verbinding of contentblokker en herlaad.', true);
+  google.accounts.oauth2.initTokenClient({
+    client_id: clientId, scope: SCOPE,
+    callback: r => {
+      if (r.error) return msg('Inloggen mislukt: ' + r.error, true);
+      if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return msg('Vink bij het inloggen de toegang tot YouTube aan.', true);
+      token = r.access_token; run(load);
+    },
+    error_callback: e => msg('Inloggen afgebroken: ' + e.type, true)
+  }).requestAccessToken();
+};
+$('q').oninput = $('sort').onchange = render;
+$('all').onclick = () => { visible().forEach(s => selected.add(s.id)); render(); };
+$('none').onclick = () => { selected.clear(); render(); };
+$('reload').onclick = () => run(load);
+$('undo').onclick = () => run(undo);
+$('go').onclick = () => {
+  const s = subs.filter(x => selected.has(x.id));
+  $('dt').textContent = s.length === 1 ? '1 abonnement opzeggen?' : `${s.length} abonnementen opzeggen?`;
+  $('names').replaceChildren(...s.map(x => { const li = document.createElement('li'); li.textContent = x.title; return li; }));
+  $('dlg').showModal();
+};
+$('no').onclick = () => $('dlg').close();
+$('yes').onclick = () => { $('dlg').close(); run(unsubscribe); };
+ui();
+</script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</body>
+</html>
