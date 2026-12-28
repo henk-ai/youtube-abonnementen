@@ -65,6 +65,9 @@ dialog h2{margin:0 0 10px;font-size:20px}
   <button id="all">Alles selecteren</button>
   <button id="none">Selectie wissen</button>
   <button id="reload">Vernieuwen</button>
+  <button id="exp">Exporteren</button>
+  <button id="imp">Importeren</button>
+  <input id="file" type="file" accept=".csv,text/csv,text/plain" aria-label="Importbestand" hidden>
 </div>
 <p id="msg" role="status"></p>
 <ul id="list"></ul>
@@ -103,7 +106,7 @@ function ui(){
   $('undo').textContent = `Ongedaan maken (${removed.length})`;
   $('go').textContent = selected.size ? `Abonnement opzeggen (${selected.size})` : 'Abonnement opzeggen';
   $('go').disabled = busy || !selected.size || !token;
-  for (const id of ['undo','reload','all','none']) $(id).disabled = busy || !token;
+  for (const id of ['undo','reload','all','none','exp','imp']) $(id).disabled = busy || !token;
   document.querySelectorAll('#list input').forEach(i => i.disabled = busy);
 }
 
@@ -145,7 +148,7 @@ async function call(url, opts = {}){
     reason === 'accessNotConfigured' ? 'YouTube Data API v3 staat nog niet aan in je Google Cloud-project.' :
     (j.error?.message || 'Fout ' + r.status).replace(/<[^>]*>/g, ''));
   e.reason = reason;
-  e.stop = r.status === 401 || /quota|rateLimit|accessNotConfigured/i.test(reason);
+  e.stop = r.status === 401 || /quota|rateLimit|accessNotConfigured|subscriptionForbidden/i.test(reason);
   if (r.status === 401) token = '';
   throw e;
 }
@@ -205,6 +208,71 @@ async function undo(){
   await load();
 }
 
+function toCsv(list){
+  const cell = v => '"' + v.replace(/"/g, '""') + '"';
+  const safe = t => /^[=+\-@]/.test(t) ? "'" + t : t;
+  return '\ufeff' + ['Channel Id,Channel Url,Channel Title', ...list.map(s =>
+    [s.channelId, 'https://www.youtube.com/channel/' + s.channelId, cell(safe(s.title))].join(','))].join('\r\n') + '\r\n';
+}
+
+function fromCsv(text){
+  const found = new Map();
+  for (const line of text.split(/\r?\n/)) {
+    const ids = [...line.matchAll(/(?<![\w-])UC[\w-]{22}(?![\w-])/g)];
+    if (!ids.length || found.has(ids[0][0])) continue;
+    const last = ids[Math.min(1, ids.length - 1)];
+    const title = line.slice(last.index + 24).replace(/^"?[;,\t]/, '').replace(/^"([\s\S]*)"$/, '$1').replace(/""/g, '"').trim();
+    found.set(ids[0][0], title || ids[0][0]);
+  }
+  return [...found].map(([channelId, title]) => ({channelId, title}));
+}
+
+function exportList(){
+  const n = new Date(), d = [n.getFullYear(), n.getMonth() + 1, n.getDate()].map(x => String(x).padStart(2, '0')).join('');
+  const list = [...subs].sort((a, b) => a.title.localeCompare(b.title, 'nl'));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([toCsv(list)], {type:'text/csv'}));
+  a.download = d + '-youtube-abonnementen.csv';
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  msg(`${list.length} abonnementen geëxporteerd.`);
+}
+
+async function importFile(file){
+  const all = fromCsv(await file.text());
+  if (!all.length) return msg('Geen kanalen gevonden in dit bestand.', true);
+  const have = new Set(subs.map(s => s.channelId)), todo = all.filter(x => !have.has(x.channelId));
+  if (!todo.length) return msg(`Je bent al geabonneerd op alle ${all.length} kanalen uit het bestand.`);
+  ask(`Abonneren op ${todo.length} ${todo.length === 1 ? 'kanaal' : 'kanalen'}?`, todo, 'Abonneren', false, () => subscribe(todo));
+}
+
+async function subscribe(todo){
+  const failed = []; let done = 0, stop = '';
+  for (const s of todo) {
+    msg(`Abonneren: ${done + failed.length + 1} van ${todo.length}, ${s.title}`);
+    try {
+      await call(API + '?part=snippet', {method:'POST', body: JSON.stringify({snippet:{resourceId:{kind:'youtube#channel', channelId:s.channelId}}})});
+      done++;
+    } catch (e) {
+      if (e.reason === 'subscriptionDuplicate') { done++; continue; }
+      if (e.stop) { stop = e.message; break; }
+      failed.push(`${s.title} (${e.message})`);
+    }
+  }
+  if (!stop) await load();
+  const rest = todo.length - done - failed.length;
+  msg(`${done} toegevoegd.` + (failed.length ? ' Mislukt: ' + failed.join(', ') + '.' : '') +
+    (stop ? ` ${stop} Nog ${rest} te gaan: importeer hetzelfde bestand later opnieuw.` : ''), !!(failed.length || stop));
+}
+
+function ask(title, list, label, bad, fn){
+  $('dt').textContent = title;
+  $('names').replaceChildren(...list.map(x => { const li = document.createElement('li'); li.textContent = x.title; return li; }));
+  $('yes').textContent = label; $('yes').className = bad ? 'bad' : 'main';
+  $('yes').onclick = () => { $('dlg').close(); run(fn); };
+  $('dlg').showModal();
+}
+
 $('setup').onsubmit = e => {
   e.preventDefault();
   const v = $('cid').value.trim();
@@ -232,12 +300,16 @@ $('reload').onclick = () => run(load);
 $('undo').onclick = () => run(undo);
 $('go').onclick = () => {
   const s = subs.filter(x => selected.has(x.id));
-  $('dt').textContent = s.length === 1 ? '1 abonnement opzeggen?' : `${s.length} abonnementen opzeggen?`;
-  $('names').replaceChildren(...s.map(x => { const li = document.createElement('li'); li.textContent = x.title; return li; }));
-  $('dlg').showModal();
+  ask(s.length === 1 ? '1 abonnement opzeggen?' : `${s.length} abonnementen opzeggen?`, s, 'Opzeggen', true, unsubscribe);
+};
+$('exp').onclick = exportList;
+$('imp').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const f = e.target.files[0];
+  if (f) try { await importFile(f); } catch { msg('Dit bestand kan niet worden gelezen.', true); }
+  e.target.value = '';
 };
 $('no').onclick = () => $('dlg').close();
-$('yes').onclick = () => { $('dlg').close(); run(unsubscribe); };
 ui();
 </script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
