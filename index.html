@@ -28,26 +28,44 @@ button.bad{background:var(--bad);border-color:var(--bad);color:var(--bg);font-we
 .tools input{flex:1 1 220px;min-width:0}
 #msg{min-height:24px;margin:6px 0 10px;color:var(--mut)}
 #msg.err{color:var(--bad)}
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px;list-style:none;padding:0;margin:0}
-#list label{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;height:100%}
-#list label:has(:checked){background:var(--sel);border-color:var(--acc)}
-#list input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--acc)}
-#list img{width:44px;height:44px;border-radius:50%;flex:none;background:var(--line)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px;list-style:none;padding:0;margin:0}
+.list label{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;height:100%}
+.list label:has(:checked){background:var(--sel);border-color:var(--acc)}
+.list input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--acc)}
+.list img{width:44px;height:44px;border-radius:50%;flex:none;background:var(--line)}
 .t{min-width:0;flex:1}
 .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .t small{color:var(--mut)}
-#list a{color:var(--acc);padding:10px 4px;font-size:14px}
-#bar{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:12px;z-index:3}
+.list a{color:var(--acc);padding:10px 4px;font-size:14px}
+.bar{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:12px;z-index:3}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(480px,calc(100% - 32px))}
 dialog::backdrop{background:#0008}
 dialog h2{margin:0 0 10px;font-size:20px}
 #names{max-height:40vh;overflow:auto;margin:0 0 16px;padding-left:20px}
 .row{display:flex;justify-content:flex-end;gap:8px}
+.tabs{display:flex;gap:8px;margin-bottom:8px}
+.tabs button[aria-pressed=true]{background:var(--sel);border-color:var(--acc);font-weight:600}
+#who{color:var(--mut)}
+#vids,#pls{grid-template-columns:minmax(0,1fr)}
+#vids li,#pls li{display:flex;gap:6px;align-items:stretch;min-width:0}
+#vids label,#pls label{flex:1;min-width:0;height:auto}
+#vids img,#pls img{width:72px;height:40px;border-radius:6px;object-fit:cover}
+#pls li>button{flex:none}
+.grip{touch-action:none;cursor:grab;flex:none;width:44px;padding:0;color:var(--mut);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#vids li.drag{opacity:.45}
+#vids li.before{box-shadow:0 -4px 0 -1px var(--acc)}
+#vids li.after{box-shadow:0 4px 0 -1px var(--acc)}
+.gone b{color:var(--bad)}
+#ptitle{font-size:20px;margin:0;flex:1 1 100%;overflow-wrap:anywhere}
+#pick label{display:block;font-weight:600;margin:0 0 12px}
+#pick select,#pick input{display:block;width:100%;margin-top:6px;font-weight:400}
+.bar{flex-wrap:wrap}
+@media(max-width:480px){.tools{position:static}header{flex-wrap:wrap}nav{justify-content:flex-start}.list a{display:none}#pls li{flex-wrap:wrap}#pls label{flex:1 1 100%}}
 </style>
 </head>
 <body>
 <main>
-<header><h1>YouTube-abonnementen</h1><nav><a href="handleiding.html">Handleiding</a><button id="cfg">Instellingen</button></nav></header>
+<header><h1>YouTube-beheer</h1><nav><span id="who"></span><button id="switch" hidden>Ander account</button><a href="handleiding.html">Handleiding</a><button id="cfg">Instellingen</button></nav></header>
 
 <form class="panel" id="setup" hidden>
   <label for="cid">Google OAuth-client-ID</label>
@@ -56,6 +74,11 @@ dialog h2{margin:0 0 10px;font-size:20px}
 </form>
 
 <button class="main" id="login" hidden>Inloggen met Google</button>
+
+<div class="tabs" id="tabs" hidden>
+  <button id="tabSubs" aria-pressed="true">Abonnementen</button>
+  <button id="tabPl" aria-pressed="false">Playlists</button>
+</div>
 
 <div class="tools" id="tools" hidden>
   <input id="q" type="search" placeholder="Zoek kanaal" aria-label="Zoek kanaal">
@@ -71,24 +94,76 @@ dialog h2{margin:0 0 10px;font-size:20px}
   <button id="imp">Importeren</button>
   <input id="file" type="file" accept=".csv,text/csv,text/plain" aria-label="Importbestand" hidden>
 </div>
+<div class="tools" id="ptools" hidden>
+  <input id="pq" type="search" placeholder="Zoek playlist" aria-label="Zoek playlist">
+  <button id="pnew">Nieuwe playlist</button>
+  <button id="preload">Vernieuwen</button>
+  <button id="pexp">Exporteren</button>
+  <button id="pimp">Importeren</button>
+  <input id="pfile" type="file" accept=".csv,text/csv,text/plain" aria-label="Importbestand playlists" hidden>
+</div>
+<div class="tools" id="vtools" hidden>
+  <h2 id="ptitle"></h2>
+  <button id="back">Alle playlists</button>
+  <input id="vq" type="search" placeholder="Zoek video of kanaal" aria-label="Zoek video of kanaal">
+  <select id="vfilter" aria-label="Tonen">
+    <option value="all">Alle video's</option>
+    <option value="dup">Dubbele</option>
+    <option value="gone">Niet beschikbaar</option>
+    <option value="sel">Geselecteerd</option>
+  </select>
+  <select id="vsort" aria-label="Volgorde wijzigen">
+    <option value="">Sorteren op…</option>
+    <option value="title">Titel A–Z</option>
+    <option value="channel">Kanaal A–Z</option>
+    <option value="addOld">Eerst toegevoegd bovenaan</option>
+    <option value="addNew">Laatst toegevoegd bovenaan</option>
+    <option value="pubOld">Oudste video bovenaan</option>
+    <option value="pubNew">Nieuwste video bovenaan</option>
+  </select>
+  <button id="vall">Alles selecteren</button>
+  <button id="vnone">Selectie wissen</button>
+  <button id="vreload">Vernieuwen</button>
+  <button id="vexp">Exporteren</button>
+</div>
 <p id="msg" role="status"></p>
-<ul id="list"></ul>
+<ul id="list" class="list"></ul>
+<ul id="pls" class="list" hidden></ul>
+<ul id="vids" class="list" hidden></ul>
 </main>
 
-<div id="bar" hidden>
+<div id="vbar" class="bar" hidden>
+  <button id="vundo" hidden>Ongedaan maken</button>
+  <button id="oreset" hidden>Volgorde herstellen</button>
+  <button class="main" id="osave" hidden>Volgorde opslaan</button>
+  <button id="vcopy">Kopiëren</button>
+  <button id="vmove">Verplaatsen</button>
+  <button class="bad" id="vdel">Verwijderen</button>
+</div>
+<div id="bar" class="bar" hidden>
   <button id="undo" hidden>Ongedaan maken</button>
   <button class="bad" id="go" disabled>Abonnement opzeggen</button>
 </div>
 
 <dialog id="dlg">
   <h2 id="dt"></h2>
+  <p id="dn"></p>
   <ul id="names"></ul>
   <div class="row"><button id="no">Annuleren</button><button class="bad" id="yes">Opzeggen</button></div>
 </dialog>
 
+<dialog id="pick"><form id="pform">
+  <h2 id="pt"></h2>
+  <p id="pn"></p>
+  <label id="pselw">Naar playlist<select id="psel"></select></label>
+  <label id="pnamew">Naam<input id="pname" maxlength="150" autocomplete="off"></label>
+  <div class="row"><button type="button" id="pno">Annuleren</button><button class="main" id="pyes">Opslaan</button></div>
+</form></dialog>
+
 <script>
 const $ = id => document.getElementById(id);
-const API = 'https://www.googleapis.com/youtube/v3/subscriptions';
+const YT = 'https://www.googleapis.com/youtube/v3/';
+const API = YT + 'subscriptions';
 const SCOPE = 'https://www.googleapis.com/auth/youtube.force-ssl';
 const store = {
   get(){ try { return localStorage.getItem('yt-client-id') || ''; } catch { return ''; } },
@@ -96,6 +171,9 @@ const store = {
 };
 let clientId = store.get(), token = '', subs = [], removed = [], busy = false;
 const selected = new Set();
+// Playlists: lists = overzicht, cur = geopende playlist, orig = volgorde op YouTube, vids = volgorde op het scherm
+let tab = 'subs', me = null, lists = null, cur = null, orig = [], vids = [], plUndo = null;
+const vsel = new Set();
 // Instellink: index.html#client=<client-id> vult de client-ID vanzelf in
 const linked = /^#client=([\w-]+\.apps\.googleusercontent\.com)$/.exec(location.hash);
 if (linked) { clientId = linked[1]; store.set(clientId); history.replaceState(null, '', location.pathname + location.search); }
@@ -105,8 +183,16 @@ function msg(text, err = false){ $('msg').textContent = text; $('msg').className
 function ui(){
   $('setup').hidden = !!clientId;
   $('login').hidden = !clientId || !!token;
-  $('tools').hidden = !subs.length && !token;
-  $('bar').hidden = !subs.length && !removed.length;
+  $('tabs').hidden = !clientId || (!token && !me);
+  $('tabSubs').disabled = $('tabPl').disabled = busy;
+  $('tabSubs').setAttribute('aria-pressed', tab === 'subs');
+  $('tabPl').setAttribute('aria-pressed', tab === 'pl');
+  $('switch').hidden = !token; $('switch').disabled = busy;
+  $('who').textContent = me ? me.title : '';
+  $('list').hidden = tab !== 'subs';
+  $('tools').hidden = tab !== 'subs' || (!subs.length && !token);
+  $('bar').hidden = tab !== 'subs' || (!subs.length && !removed.length);
+  uiPl();
   $('undo').hidden = !removed.length;
   $('undo').textContent = `Ongedaan maken (${removed.length})`;
   $('go').textContent = selected.size ? `Abonnement opzeggen (${selected.size})` : 'Abonnement opzeggen';
@@ -123,6 +209,7 @@ function visible(){
 }
 
 function render(){
+  if (tab === 'pl') return renderPl();
   $('list').replaceChildren(...visible().map(s => {
     const li = document.createElement('li'), label = document.createElement('label');
     const box = document.createElement('input'), img = document.createElement('img');
@@ -141,19 +228,26 @@ function render(){
   ui();
 }
 
-async function call(url, opts = {}){
+async function call(url, opts = {}, tries = 0){
   const r = await fetch(url, {...opts, headers: {Authorization: 'Bearer ' + token, ...(opts.body ? {'Content-Type':'application/json'} : {})}});
   if (r.status === 204) return null;
   const j = await r.json().catch(() => ({}));
   if (r.ok) return j;
   const reason = j.error?.errors?.[0]?.reason || '';
+  // YouTube breekt snelle playlistwijzigingen soms af; dan is er niets gewijzigd en mag het opnieuw
+  if (r.status === 409 && /SERVICE_UNAVAILABLE|aborted/i.test(reason + (j.error?.message || '')) && tries < 3) {
+    await new Promise(ok => setTimeout(ok, 1000 * 2 ** tries));
+    return call(url, opts, tries + 1);
+  }
   const e = new Error(
     r.status === 401 ? 'Sessie verlopen. Log opnieuw in.' :
     reason === 'quotaExceeded' ? 'Het dagquotum van de YouTube-API is op. Morgen kun je verder.' :
+    reason === 'manualSortRequired' ? 'Deze playlist sorteert YouTube automatisch. Zet de sortering op youtube.com op Handmatig.' :
+    reason === 'videoNotFound' ? 'video niet beschikbaar' :
     reason === 'accessNotConfigured' ? 'YouTube Data API v3 staat nog niet aan in je Google Cloud-project.' :
     (j.error?.message || 'Fout ' + r.status).replace(/<[^>]*>/g, ''));
   e.reason = reason;
-  e.stop = r.status === 401 || /quota|rateLimit|accessNotConfigured|subscriptionForbidden/i.test(reason);
+  e.stop = r.status === 401 || /quota|rateLimit|accessNotConfigured|subscriptionForbidden|manualSortRequired|playlistContainsMaximum/i.test(reason);
   if (r.status === 401) token = '';
   throw e;
 }
@@ -232,14 +326,18 @@ function fromCsv(text){
   return [...found].map(([channelId, title]) => ({channelId, title}));
 }
 
-function exportList(){
+function download(csv, name){
   const n = new Date(), d = [n.getFullYear(), n.getMonth() + 1, n.getDate()].map(x => String(x).padStart(2, '0')).join('');
-  const list = [...subs].sort((a, b) => a.title.localeCompare(b.title, 'nl'));
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([toCsv(list)], {type:'text/csv'}));
-  a.download = d + '-youtube-abonnementen.csv';
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+  a.download = d + '-' + name + '.csv';
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+function exportList(){
+  const list = [...subs].sort((a, b) => a.title.localeCompare(b.title, 'nl'));
+  download(toCsv(list), 'youtube-abonnementen');
   msg(`${list.length} abonnementen geëxporteerd.`);
 }
 
@@ -270,7 +368,8 @@ async function subscribe(todo){
     (stop ? ` ${stop} Nog ${rest} te gaan: importeer hetzelfde bestand later opnieuw.` : ''), !!(failed.length || stop));
 }
 
-function ask(title, list, label, bad, fn){
+function ask(title, list, label, bad, fn, note = ''){
+  $('dn').textContent = note; $('dn').hidden = !note;
   $('dt').textContent = title;
   $('names').replaceChildren(...list.map(x => { const li = document.createElement('li'); li.textContent = x.title; return li; }));
   $('yes').textContent = label; $('yes').className = bad ? 'bad' : 'main';
@@ -285,7 +384,7 @@ $('setup').onsubmit = e => {
   clientId = v; store.set(v); msg(''); ui();
 };
 $('cfg').onclick = () => { $('cid').value = clientId; $('setup').hidden = !$('setup').hidden; };
-$('login').onclick = () => {
+const login = other => {
   if (location.protocol === 'file:') return msg('Open de app via http://localhost of https. Google-login werkt niet vanuit een los bestand.', true);
   if (!window.google?.accounts?.oauth2) return msg('Google-login is niet geladen. Controleer je verbinding of contentblokker en herlaad.', true);
   google.accounts.oauth2.initTokenClient({
@@ -293,11 +392,13 @@ $('login').onclick = () => {
     callback: r => {
       if (r.error) return msg('Inloggen mislukt: ' + r.error, true);
       if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return msg('Vink bij het inloggen de toegang tot YouTube aan.', true);
-      token = r.access_token; run(load);
+      token = r.access_token; run(start);
     },
     error_callback: e => msg('Inloggen afgebroken: ' + e.type, true)
-  }).requestAccessToken();
+  }).requestAccessToken(other ? {prompt:'select_account'} : {});
 };
+$('login').onclick = () => login(false);
+$('switch').onclick = () => leave(() => login(true));
 $('q').oninput = $('sort').onchange = render;
 $('all').onclick = () => { visible().forEach(s => selected.add(s.id)); render(); };
 $('none').onclick = () => { selected.clear(); render(); };
@@ -314,6 +415,477 @@ $('file').onchange = async e => {
   if (f) try { await importFile(f); } catch { msg('Dit bestand kan niet worden gelezen.', true); }
   e.target.value = '';
 };
+
+/* ---------- Playlists ---------- */
+const PRIV = {private:'Privé', unlisted:'Verborgen', public:'Openbaar'};
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const nVid = n => plural(n, 'video', "video's");
+const cost = n => `Kost ongeveer ${(n * 50).toLocaleString('nl-NL')} van de 10.000 punten per dag.` + (n > 200 ? ' Dat past niet in één dag.' : '');
+const post = (path, body, method = 'POST') => call(YT + path, {method, body: JSON.stringify(body)});
+const summary = (text, failed, stop) => msg(text + (failed.length ? ' Mislukt: ' + failed.join(', ') + '.' : '') + (stop ? ' ' + stop : ''), !!(failed.length || stop));
+
+async function start(){
+  const j = await call(YT + 'channels?part=snippet&mine=true'), c = j.items?.[0];
+  const now = {id: c?.id || '', title: c?.snippet?.title || ''};
+  if (me && me.id !== now.id) { subs = []; removed = []; selected.clear(); lists = null; closeList(); plUndo = null; }
+  me = now;
+  if (tab === 'subs') return load();
+  if (!lists) return loadLists();
+  msg('Je bent weer ingelogd.');
+}
+
+async function pages(path, params, each){
+  let page = '';
+  do {
+    const p = new URLSearchParams({...params, maxResults:'50'});
+    if (page) p.set('pageToken', page);
+    const j = await call(YT + path + '?' + p);
+    (j.items || []).forEach(each);
+    page = j.nextPageToken || '';
+  } while (page);
+}
+
+const toList = i => ({
+  id: i.id, title: i.snippet.title, description: i.snippet.description || '', lang: i.snippet.defaultLanguage,
+  count: i.contentDetails?.itemCount || 0, priv: i.status?.privacyStatus || 'private', thumb: i.snippet.thumbnails?.default?.url || ''
+});
+
+async function loadLists(){
+  msg('Playlists laden…');
+  const found = new Map();
+  await pages('playlists', {part:'snippet,contentDetails,status', mine:'true'}, i => found.set(i.id, toList(i)));
+  lists = [...found.values()];
+  msg(plural(lists.length, 'playlist', 'playlists'));
+}
+
+async function fetchItems(id){
+  const found = new Map();
+  await pages('playlistItems', {part:'snippet,contentDetails', playlistId:id}, i => {
+    const s = i.snippet;
+    found.set(i.id, {
+      id: i.id, videoId: s.resourceId.videoId, title: s.title, channel: s.videoOwnerChannelTitle || '',
+      added: s.publishedAt || '', pub: i.contentDetails?.videoPublishedAt || '', thumb: s.thumbnails?.default?.url || '',
+      gone: !s.videoOwnerChannelTitle && /^(Deleted|Private) video$/.test(s.title)
+    });
+  });
+  return [...found.values()];
+}
+
+async function openList(p){
+  msg(`${p.title} laden…`);
+  const items = await fetchItems(p.id);
+  if (cur !== p) { vsel.clear(); $('vq').value = ''; $('vfilter').value = 'all'; }
+  cur = p; orig = items; vids = [...items]; p.count = items.length;
+  for (const id of [...vsel]) if (!items.some(v => v.id === id)) vsel.delete(id);
+  msg(nVid(items.length));
+}
+
+function closeList(){ cur = null; orig = []; vids = []; vsel.clear(); }
+
+// Een niet opgeslagen volgorde pas loslaten na een bevestiging
+function leave(fn){
+  if (!cur || !moves().length) return fn();
+  ask('Nieuwe volgorde niet opslaan?', [], 'Niet opslaan', true, async () => { vids = [...orig]; fn(); });
+}
+
+function dupes(){
+  const seen = new Set();
+  return new Set(vids.filter(v => seen.has(v.videoId) || !seen.add(v.videoId)).map(v => v.id));
+}
+
+function visibleVids(){
+  const q = $('vq').value.trim().toLowerCase(), f = $('vfilter').value, d = f === 'dup' ? dupes() : null;
+  return vids.filter(v => (v.title + ' ' + v.channel).toLowerCase().includes(q) &&
+    (f === 'all' || (f === 'dup' && d.has(v.id)) || (f === 'gone' && v.gone) || (f === 'sel' && vsel.has(v.id))));
+}
+
+// Kleinste reeks verplaatsingen van orig naar vids: de langste al goed staande reeks blijft staan
+function moves(){
+  const at = new Map(orig.map((v, i) => [v.id, i])), seq = vids.map(v => at.get(v.id)), tails = [], prev = [];
+  seq.forEach((x, i) => {
+    let lo = 0, hi = tails.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (seq[tails[m]] < x) lo = m + 1; else hi = m; }
+    prev[i] = lo ? tails[lo - 1] : -1; tails[lo] = i;
+  });
+  const keep = new Set();
+  for (let i = tails.length ? tails[tails.length - 1] : -1; i >= 0; i = prev[i]) keep.add(i);
+  const now = orig.map(v => v.id), out = [];
+  vids.forEach((v, i) => {
+    if (keep.has(i)) return;
+    now.splice(now.indexOf(v.id), 1);
+    const pos = i ? now.indexOf(vids[i - 1].id) + 1 : 0;
+    now.splice(pos, 0, v.id);
+    out.push({v, pos});
+  });
+  return out;
+}
+
+function uiPl(){
+  const on = tab === 'pl' && !!lists, off = busy || !token, n = vsel.size;
+  $('pls').hidden = $('ptools').hidden = !on || !!cur;
+  $('vids').hidden = $('vtools').hidden = !on || !cur;
+  for (const id of ['pnew','preload','pexp','pimp','vreload','vexp','vundo','osave']) $(id).disabled = off;
+  for (const id of ['back','vall','vnone','vsort','oreset']) $(id).disabled = busy;
+  for (const id of ['vcopy','vmove','vdel']) { $(id).disabled = off || !n; $(id).hidden = !cur; }
+  $('vdel').textContent = n ? `Verwijderen (${n})` : 'Verwijderen';
+  const m = on && cur ? moves().length : 0;
+  $('osave').hidden = $('oreset').hidden = !m;
+  $('osave').textContent = `Volgorde opslaan (${m})`;
+  $('vundo').hidden = !plUndo;
+  $('vbar').hidden = !on || (!cur && !plUndo);
+  document.querySelectorAll('#vids input,#vids .grip').forEach(i => i.disabled = busy);
+  document.querySelectorAll('#pls button').forEach(i => i.disabled = off);
+  if (!on || !cur) return;
+  $('ptitle').textContent = cur.title;
+  const f = $('vfilter').options;
+  f[1].textContent = `Dubbele (${dupes().size})`;
+  f[2].textContent = `Niet beschikbaar (${vids.filter(v => v.gone).length})`;
+  f[3].textContent = `Geselecteerd (${n})`;
+}
+
+function renderPl(){
+  if (lists && !cur) {
+    const q = $('pq').value.trim().toLowerCase();
+    $('pls').replaceChildren(...lists.filter(p => p.title.toLowerCase().includes(q)).map(p => {
+      const open = el('button', {textContent:'Openen', onclick: () => run(() => openList(p))});
+      open.setAttribute('aria-label', 'Openen: ' + p.title);
+      const ren = el('button', {textContent:'Hernoemen', onclick: () => renameList(p)});
+      ren.setAttribute('aria-label', 'Hernoemen: ' + p.title);
+      const del = el('button', {textContent:'Verwijderen', onclick: () => ask(`Playlist "${p.title}" verwijderen?`, [], 'Verwijderen', true,
+        () => deleteList(p), `Er staan ${nVid(p.count)} in. Dit kun je niet ongedaan maken. Exporteer de playlist eerst als je hem wilt bewaren.`)});
+      del.setAttribute('aria-label', 'Verwijderen: ' + p.title);
+      const label = el('label', {onclick: () => { if (!busy && token) run(() => openList(p)); }},
+        el('img', {src:p.thumb, alt:'', loading:'lazy', referrerPolicy:'no-referrer'}),
+        el('span', {className:'t'}, el('b', {textContent:p.title}), el('small', {textContent:`${nVid(p.count)} · ${PRIV[p.priv] || p.priv}`})));
+      return el('li', {}, label, open, ren, del);
+    }));
+  }
+  if (lists && cur) {
+    const free = !$('vq').value.trim() && $('vfilter').value === 'all';
+    $('vids').replaceChildren(...visibleVids().map(v => {
+      const box = el('input', {type:'checkbox', checked:vsel.has(v.id)});
+      box.onchange = () => { box.checked ? vsel.add(v.id) : vsel.delete(v.id); ui(); };
+      const li = el('li', {className: v.gone ? 'gone' : ''});
+      li.dataset.id = v.id;
+      if (free) {
+        const g = el('button', {className:'grip', textContent:'≡', onpointerdown: e => drag(e, li), onkeydown: e => nudge(e, v)});
+        g.setAttribute('aria-label', `Verplaats ${v.title} met pijl omhoog of omlaag`);
+        li.append(g);
+      }
+      const day = v.added ? 'toegevoegd ' + new Date(v.added).toLocaleDateString('nl-NL', {day:'numeric', month:'short', year:'numeric'}) : '';
+      li.append(el('label', {}, box, el('img', {src:v.thumb, alt:'', loading:'lazy', referrerPolicy:'no-referrer'}),
+        el('span', {className:'t'}, el('b', {textContent: v.gone ? (v.title === 'Private video' ? 'Privévideo' : 'Verwijderde video') : v.title}),
+          el('small', {textContent:[v.channel, day].filter(Boolean).join(' · ')})),
+        el('a', {href:'https://www.youtube.com/watch?v=' + encodeURIComponent(v.videoId), target:'_blank', rel:'noopener', textContent:'Bekijk'})));
+      return li;
+    }));
+  }
+  ui();
+}
+
+function place(id, target, after){
+  if (id === target) return;
+  const v = vids.find(x => x.id === id), rest = vids.filter(x => x !== v);
+  rest.splice(rest.findIndex(x => x.id === target) + (after ? 1 : 0), 0, v);
+  vids = rest; render();
+}
+
+function nudge(e, v){
+  const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0, to = vids[vids.indexOf(v) + d];
+  if (!d) return;
+  e.preventDefault();
+  if (!to) return;
+  place(v.id, to.id, d > 0);
+  document.querySelector(`#vids li[data-id="${CSS.escape(v.id)}"] .grip`).focus();
+}
+
+// Slepen met muis, vinger of Pencil. De lijst verandert pas bij loslaten.
+function drag(e, li){
+  if (busy || e.button) return;
+  e.preventDefault();
+  let y = e.clientY, over = null, after = false, live = true;
+  const clear = () => over?.classList.remove('before', 'after');
+  const aim = () => {
+    const r = $('vids').getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, y)?.closest('#vids li');
+    if (!hit) return;
+    clear(); over = hit;
+    const b = hit.getBoundingClientRect(); after = y > b.top + b.height / 2;
+    if (hit !== li) hit.classList.add(after ? 'after' : 'before');
+  };
+  const tick = () => {
+    if (!live) return;
+    const top = Math.max(0, $('vtools').getBoundingClientRect().bottom) + 50, low = $('vbar').getBoundingClientRect().top - 50;
+    const d = y < top ? y - top : y > low ? y - low : 0;
+    if (d) { scrollBy(0, Math.max(-25, Math.min(25, d / 3))); aim(); }
+    requestAnimationFrame(tick);
+  };
+  const move = m => { if (m.pointerId === e.pointerId) { y = m.clientY; aim(); } };
+  const end = m => {
+    if (m.pointerId !== e.pointerId) return;
+    live = false; clear(); li.classList.remove('drag');
+    removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+    if (m.type === 'pointerup' && over) place(li.dataset.id, over.dataset.id, after);
+  };
+  li.classList.add('drag');
+  addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  requestAnimationFrame(tick);
+}
+
+function sortVids(how){
+  const nl = (a, b) => a.localeCompare(b, 'nl', {numeric:true});
+  const by = {
+    title: (a, b) => nl(a.title, b.title), channel: (a, b) => nl(a.channel, b.channel) || nl(a.title, b.title),
+    addOld: (a, b) => a.added.localeCompare(b.added), addNew: (a, b) => b.added.localeCompare(a.added),
+    pubOld: (a, b) => a.pub.localeCompare(b.pub), pubNew: (a, b) => b.pub.localeCompare(a.pub)
+  }[how];
+  vids.sort((a, b) => a.gone - b.gone || by(a, b));
+  render();
+  const n = moves().length;
+  msg(n ? `Nieuwe volgorde, nog niet opgeslagen: ${plural(n, 'verplaatsing', 'verplaatsingen')}.` : 'De playlist stond al in deze volgorde.');
+}
+
+async function saveOrder(){
+  const todo = moves(), want = vids.map(v => v.id).join(); let done = 0, stop = '';
+  plUndo = null;
+  for (const {v, pos} of todo) {
+    msg(`Volgorde opslaan: ${done + 1} van ${todo.length}, ${v.title}`);
+    try {
+      await post('playlistItems?part=snippet', {id:v.id, snippet:{playlistId:cur.id, resourceId:{kind:'youtube#video', videoId:v.videoId}, position:pos}}, 'PUT');
+      orig = orig.filter(x => x !== v); orig.splice(pos, 0, v); done++;
+    } catch (e) { stop = e.message; break; }
+  }
+  if (stop) return msg(`${done} van ${todo.length} verplaatst. ${stop}`, true);
+  await openList(cur);
+  if (vids.map(v => v.id).join() === want) msg('Volgorde opgeslagen.');
+  else msg('Opgeslagen, maar YouTube geeft nog een andere volgorde terug. Tik over een minuut op Vernieuwen.', true);
+}
+
+async function createList(title){
+  const p = toList(await post('playlists?part=snippet,status,contentDetails', {snippet:{title}, status:{privacyStatus:'private'}}));
+  lists.unshift(p);
+  return p;
+}
+
+// Verwijderen (dst leeg), kopiëren of verplaatsen
+async function transfer(todo, dst, remove){
+  const src = cur, log = {src, dst, removed:[], added:[]}, failed = [], where = new Map(orig.map((v, i) => [v.id, i]));
+  const have = new Set(dst ? (await fetchItems(dst.id)).map(v => v.videoId) : []);
+  let done = 0, skipped = 0, stop = '';
+  plUndo = null;
+  for (const v of todo) {
+    msg(`${!dst ? 'Verwijderen' : remove ? 'Verplaatsen' : 'Kopiëren'}: ${done + failed.length + 1} van ${todo.length}, ${v.title}`);
+    try {
+      if (dst && have.has(v.videoId)) skipped++;
+      else if (dst) {
+        const j = await post('playlistItems?part=snippet', {snippet:{playlistId:dst.id, resourceId:{kind:'youtube#video', videoId:v.videoId}}});
+        have.add(v.videoId); log.added.push(j.id); dst.count++;
+      }
+      if (remove) {
+        try { await call(YT + 'playlistItems?id=' + encodeURIComponent(v.id), {method:'DELETE'}); log.removed.push({v, index:where.get(v.id)}); }
+        catch (e) { if (e.reason !== 'playlistItemNotFound') throw e; }
+        orig = orig.filter(x => x !== v); vids = vids.filter(x => x !== v); src.count = orig.length;
+      }
+      vsel.delete(v.id); done++;
+    } catch (e) {
+      if (e.stop) { stop = e.message; break; }
+      failed.push(`${v.title} (${e.message})`);
+    }
+  }
+  if (log.removed.length || log.added.length) plUndo = log;
+  summary(`${nVid(done)} ${!dst ? 'verwijderd' : (remove ? 'verplaatst' : 'gekopieerd') + ' naar ' + dst.title}.` +
+    (skipped ? ` ${skipped} stond${skipped === 1 ? '' : 'en'} daar al.` : ''), failed, stop && stop + ' De rest is nog geselecteerd.');
+}
+
+async function undoPl(){
+  const u = plUndo, failed = []; let n = 0;
+  u.removed.sort((a, b) => a.index - b.index);
+  while (u.removed.length) {
+    const {v, index} = u.removed[0], body = {snippet:{playlistId:u.src.id, resourceId:{kind:'youtube#video', videoId:v.videoId}, position:index}};
+    msg(`Terugzetten: ${v.title}`);
+    try {
+      try { await post('playlistItems?part=snippet', body); }
+      catch (e) {
+        if (e.reason !== 'manualSortRequired') throw e;
+        delete body.snippet.position; await post('playlistItems?part=snippet', body);
+      }
+      u.src.count++; n++;
+    } catch (e) { if (e.stop) throw e; failed.push(`${v.title} (${e.message})`); }
+    u.removed.shift();
+  }
+  while (u.added.length) {
+    msg(`Weghalen uit ${u.dst.title}: nog ${u.added.length}`);
+    try { await call(YT + 'playlistItems?id=' + encodeURIComponent(u.added[0]), {method:'DELETE'}); u.dst.count--; }
+    catch (e) { if (e.reason !== 'playlistItemNotFound') throw e; }
+    u.added.shift();
+  }
+  plUndo = null;
+  if (cur) await openList(cur);
+  summary('Laatste wijziging ongedaan gemaakt.' + (n ? ` ${nVid(n)} teruggezet.` : ''), failed, '');
+}
+
+async function deleteList(p){
+  await call(YT + 'playlists?id=' + encodeURIComponent(p.id), {method:'DELETE'});
+  lists = lists.filter(x => x !== p);
+  if (plUndo && (plUndo.src === p || plUndo.dst === p)) plUndo = null;
+  msg(`Playlist ${p.title} verwijderd.`);
+}
+
+// Dialoog voor een naam, een doelplaylist, of allebei
+function pick(title, note, label, name, targets, fn){
+  $('pt').textContent = title; $('pn').textContent = note; $('pn').hidden = !note; $('pyes').textContent = label;
+  $('pselw').hidden = !targets;
+  $('psel').replaceChildren(...(targets || []).map(p => el('option', {value:p.id, textContent:`${p.title} (${p.count})`})), el('option', {value:'', textContent:'Nieuwe playlist…'}));
+  $('pname').value = name;
+  const sync = () => { $('pnamew').hidden = !!targets && !!$('psel').value; };
+  $('psel').onchange = sync; sync();
+  $('pform').onsubmit = e => {
+    e.preventDefault();
+    const t = $('pname').value.trim(), to = targets && targets.find(p => p.id === $('psel').value);
+    if (!to && !t) return $('pname').focus();
+    $('pick').close(); run(() => fn(to || t));
+  };
+  $('pick').showModal();
+}
+
+function renameList(p){
+  pick('Playlist hernoemen', '', 'Opslaan', p.title, null, async title => {
+    const snippet = {title, description:p.description};
+    if (p.lang) snippet.defaultLanguage = p.lang;
+    await post('playlists?part=snippet', {id:p.id, snippet}, 'PUT');
+    p.title = title; msg('Naam gewijzigd.');
+  });
+}
+
+function sendTo(remove){
+  const todo = vids.filter(v => vsel.has(v.id));
+  pick(`${nVid(todo.length)} ${remove ? 'verplaatsen' : 'kopiëren'}`,
+    `Video's die al in de andere playlist staan, komen er niet dubbel in. ${cost(todo.length * (remove ? 2 : 1))}`,
+    remove ? 'Verplaatsen' : 'Kopiëren', '', lists.filter(p => p !== cur),
+    async to => transfer(todo, typeof to === 'string' ? await createList(to) : to, remove));
+}
+
+function plCsv(groups){
+  const cell = t => '"' + (/^[=+\-@]/.test(t) ? "'" + t : t).replace(/"/g, '""') + '"';
+  const rows = ['Playlist,Video Url,Video Title,Channel Title'];
+  for (const [title, items] of groups) {
+    if (!items.length) rows.push(cell(title) + ',,,');
+    for (const v of items) rows.push([cell(title), 'https://www.youtube.com/watch?v=' + v.videoId, cell(v.title), cell(v.channel)].join(','));
+  }
+  return '\ufeff' + rows.join('\r\n') + '\r\n';
+}
+
+async function exportPl(which){
+  const groups = []; let n = 0;
+  for (const p of which) {
+    msg(`Exporteren: ${p.title}`);
+    const items = p === cur ? vids : await fetchItems(p.id);
+    groups.push([p.title, items]); n += items.length;
+  }
+  download(plCsv(groups), 'youtube-playlists');
+  msg(`${plural(which.length, 'playlist', 'playlists')} met ${nVid(n)} geëxporteerd.`);
+}
+
+function csvRows(text){
+  text = text.replace(/^\ufeff/, '');
+  const first = text.split(/\r?\n/, 1)[0], sep = [',', ';', '\t'].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+  const rows = [[]]; let c = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const x = text[i];
+    if (quoted) { if (x !== '"') c += x; else if (text[i + 1] === '"') { c += '"'; i++; } else quoted = false; }
+    else if (x === '"' && !c) quoted = true;
+    else if (x === sep) { rows[rows.length - 1].push(c); c = ''; }
+    else if (x === '\n') { rows[rows.length - 1].push(c.replace(/\r$/, '')); c = ''; rows.push([]); }
+    else c += x;
+  }
+  rows[rows.length - 1].push(c);
+  return rows.filter(r => r.some(Boolean));
+}
+
+// Eigen export, of een playlistbestand uit Google Takeout (daar is de bestandsnaam de playlist)
+function parsePl(text, file){
+  const [head = [], ...rows] = csvRows(text), key = head.map(h => h.toLowerCase().replace(/[^a-z]/g, ''));
+  const iP = key.indexOf('playlist'), iU = key.indexOf('videourl'), iV = key.indexOf('videoid'), iT = key.indexOf('videotitle');
+  const groups = new Map();
+  if (iU < 0 && iV < 0) return groups;
+  const name = file.replace(/\.csv$/i, '').replace(/[- ]video'?s$/i, '').trim();
+  for (const r of rows) {
+    const title = (iP < 0 ? name : (r[iP] || '').replace(/^'(?=[=+\-@])/, '')).trim();
+    if (!title) continue;
+    if (!groups.has(title)) groups.set(title, new Map());
+    const id = /[?&]v=([\w-]{11})(?![\w-])/.exec(r[iU] || '')?.[1] || /^\s*([\w-]{11})\s*$/.exec(r[iV] || '')?.[1];
+    if (id && !groups.get(title).has(id)) groups.get(title).set(id, r[iT] || id);
+  }
+  return groups;
+}
+
+async function importPl(file){
+  const groups = parsePl(await file.text(), file.name), plan = [];
+  if (!groups.size) return msg('Geen playlists gevonden in dit bestand.', true);
+  for (const [title, items] of groups) {
+    msg(`Vergelijken: ${title}`);
+    const p = lists.find(x => x.title === title), have = new Set(p ? (await fetchItems(p.id)).map(v => v.videoId) : []);
+    const todo = [...items].filter(([id]) => !have.has(id));
+    if (!p || todo.length) plan.push({p, name:title, todo, title:`${title}: ${nVid(todo.length)}${p ? ' erbij' : ', nieuwe playlist'}`});
+  }
+  if (!plan.length) return msg('Alles uit het bestand staat al in je playlists.');
+  msg('');
+  const n = plan.reduce((t, x) => t + x.todo.length, 0);
+  ask(`${nVid(n)} toevoegen?`, plan, 'Toevoegen', false, () => addPl(plan, n),
+    `Er wordt niets verwijderd. Nieuwe playlists worden privé. ${cost(n + plan.filter(x => !x.p).length)}`);
+}
+
+async function addPl(plan, total){
+  const failed = []; let done = 0, stop = '';
+  for (const x of plan) {
+    try { x.p ||= await createList(x.name); }
+    catch (e) { if (e.stop) { stop = e.message; break; } failed.push(`${x.name} (${e.message})`); continue; }
+    for (const [id, title] of x.todo) {
+      msg(`Toevoegen aan ${x.name}: ${done + failed.length + 1} van ${total}`);
+      try {
+        await post('playlistItems?part=snippet', {snippet:{playlistId:x.p.id, resourceId:{kind:'youtube#video', videoId:id}}});
+        x.p.count++; done++;
+      } catch (e) {
+        if (e.stop) { stop = e.message; break; }
+        failed.push(`${title} (${e.message})`);
+      }
+    }
+    if (stop) break;
+  }
+  summary(`${nVid(done)} toegevoegd.`, failed, stop && stop + ' Importeer hetzelfde bestand later opnieuw om verder te gaan.');
+}
+
+function show(t){
+  if (tab === t) return;
+  tab = t; msg('');
+  if (token && (t === 'subs' ? !subs.length : !lists)) run(t === 'subs' ? load : loadLists); else render();
+}
+$('tabSubs').onclick = () => show('subs');
+$('tabPl').onclick = () => show('pl');
+$('pq').oninput = $('vq').oninput = $('vfilter').onchange = render;
+$('pnew').onclick = () => pick('Nieuwe playlist', 'De playlist wordt privé.', 'Maken', '', null, async t => { await createList(t); msg(`Playlist ${t} gemaakt.`); });
+$('preload').onclick = () => run(loadLists);
+$('pexp').onclick = () => run(() => exportPl(lists));
+$('pimp').onclick = () => $('pfile').click();
+$('pfile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) run(() => importPl(f)); };
+$('back').onclick = () => leave(() => { closeList(); msg(plural(lists.length, 'playlist', 'playlists')); render(); });
+$('vsort').onchange = e => { const how = e.target.value; e.target.value = ''; if (how) sortVids(how); };
+$('vall').onclick = () => { visibleVids().forEach(v => vsel.add(v.id)); render(); };
+$('vnone').onclick = () => { vsel.clear(); render(); };
+$('vreload').onclick = () => leave(() => setTimeout(() => run(() => openList(cur))));
+$('vexp').onclick = () => run(() => exportPl([cur]));
+$('vcopy').onclick = () => sendTo(false);
+$('vmove').onclick = () => sendTo(true);
+$('vdel').onclick = () => {
+  const todo = vids.filter(v => vsel.has(v.id)), gone = todo.filter(v => v.gone).length;
+  ask(`${nVid(todo.length)} uit ${cur.title} verwijderen?`, todo, 'Verwijderen', true, () => transfer(todo, null, true),
+    cost(todo.length) + (gone ? ` ${gone} daarvan ${gone === 1 ? 'is' : 'zijn'} niet meer beschikbaar en kun je niet terugzetten.` : ''));
+};
+$('vundo').onclick = () => leave(() => setTimeout(() => run(undoPl)));
+$('osave').onclick = () => { const n = moves().length; ask('Volgorde opslaan?', [], 'Opslaan', false, saveOrder, `${plural(n, 'verplaatsing', 'verplaatsingen')}. ${cost(n)}`); };
+$('oreset').onclick = () => { vids = [...orig]; msg('Volgorde hersteld.'); render(); };
+$('pno').onclick = () => $('pick').close();
+
 $('no').onclick = () => $('dlg').close();
 ui();
 </script>

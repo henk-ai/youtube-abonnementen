@@ -115,13 +115,29 @@ bash installeer.sh</code></pre><button type="button">Kopieer</button></div>
 <p>Client-ID kwijt? Je vindt hem terug in de app onder <b>Instellingen</b>, op een apparaat waar hij al werkt, of in Google Cloud onder <a href="https://console.cloud.google.com/auth/clients">Clients</a>.</p>
 
 <h2 id="gebruik">De app gebruiken</h2>
+<p>Bovenin wissel je tussen <b>Abonnementen</b> en <b>Playlists</b>. Daar zie je ook met welk account of kanaal je bent ingelogd. Met <b>Ander account</b> stap je over.</p>
+<h3>Abonnementen</h3>
 <ul>
   <li><b>Opzeggen:</b> vink kanalen aan, tik onderin op <b>Abonnement opzeggen</b> en bevestig.</li>
   <li><b>Ongedaan maken:</b> herstelt de laatste ronde, zolang je de pagina open houdt.</li>
   <li><b>Exporteren:</b> bewaart je hele lijst als CSV-bestand. Doe dit voordat je veel opzegt.</li>
   <li><b>Importeren:</b> voegt kanalen uit een CSV-bestand toe. Er wordt nooit iets opgezegd. Bewaar je het bestand opnieuw in Excel, kies dan weer CSV en niet .xlsx.</li>
 </ul>
-<p>Google geeft elk project 10.000 punten per dag. Opzeggen of toevoegen kost 50 punten per kanaal, dus samen zijn dat ongeveer 200 kanalen per dag. Iedereen die dezelfde client-ID gebruikt, deelt die 200.</p>
+<h3 id="playlists">Playlists</h3>
+<ul>
+  <li><b>Openen:</b> tik op een playlist om de video's te zien. In het overzicht kun je playlists ook maken, hernoemen en verwijderen. Een verwijderde playlist kun je niet terughalen.</li>
+  <li><b>Kopiëren, verplaatsen, verwijderen:</b> vink video's aan en kies onderin wat je wilt. Bij kopiëren en verplaatsen kies je een andere playlist of maak je een nieuwe. Video's die daar al staan, komen er niet dubbel in.</li>
+  <li><b>Ongedaan maken:</b> herstelt de laatste keer kopiëren, verplaatsen of verwijderen, zolang je de pagina open houdt.</li>
+  <li><b>Volgorde:</b> sleep een video aan <b>≡</b>, of kies <b>Sorteren op…</b>. Er verandert pas iets op YouTube als je <b>Volgorde opslaan</b> kiest. Slepen kan alleen als alle video's zichtbaar zijn, dus zonder zoekwoord of filter.</li>
+  <li><b>Opruimen:</b> kies in het filter <b>Dubbele</b> of <b>Niet beschikbaar</b>, dan <b>Alles selecteren</b> en <b>Verwijderen</b>. Van dubbele video's blijft de bovenste staan. Een video die niet meer beschikbaar is, kun je niet terugzetten.</li>
+  <li><b>Exporteren:</b> bewaart alle playlists, of alleen de geopende, als CSV-bestand.</li>
+  <li><b>Importeren:</b> voegt video's toe die nog ontbreken en maakt playlists die nog niet bestaan. Er wordt nooit iets verwijderd. Nieuwe playlists zijn privé.</li>
+</ul>
+<p>Playlists overzetten naar een ander kanaal: exporteer ze, kies <b>Ander account</b>, log in op het andere kanaal en importeer het bestand.</p>
+<p><i>Later bekijken</i> en je kijkgeschiedenis kan de app niet tonen, want Google geeft daar geen toegang toe.</p>
+
+<h3>Daglimiet</h3>
+<p>Google geeft elk project 10.000 punten per dag. Elke wijziging kost 50 punten: een kanaal opzeggen of toevoegen, of een video toevoegen, verwijderen of van plek veranderen. Samen zijn dat ongeveer 200 wijzigingen per dag. Een video naar een andere playlist verplaatsen telt dubbel. Iedereen die dezelfde client-ID gebruikt, deelt die 200.</p>
 
 <h2 id="delen">Iemand laten meedoen</h2>
 <p>Er zijn drie manieren. Voor gewoon gebruik is de eerste genoeg: daar zijn geen rechten op GitHub voor nodig.</p>
@@ -137,7 +153,7 @@ bash installeer.sh</code></pre><button type="button">Kopieer</button></div>
   <code id="link" hidden></code>
   <button type="button" id="copy" disabled>Kopieer instellink</button>
 </div>
-<p>De ander logt in met zijn eigen Google-account en ziet alleen zijn eigen abonnementen. Een client-ID is geen wachtwoord, dus je kunt hem gewoon delen. Zonder verificatie door Google kunnen in totaal 100 mensen de app gebruiken.</p>
+<p>De ander logt in met zijn eigen Google-account en ziet alleen zijn eigen abonnementen en playlists. Een client-ID is geen wachtwoord, dus je kunt hem gewoon delen. Zonder verificatie door Google kunnen in totaal 100 mensen de app gebruiken.</p>
 
 <h3>2. Een eigen kopie laten maken</h3>
 <p>Stuur een link naar <a href="#installeren">Zelf installeren</a>. De ander krijgt dan een eigen adres, een eigen daglimiet en volledige controle, los van jou.</p>
@@ -161,12 +177,13 @@ bash installeer.sh</code></pre><button type="button">Kopieer</button></div>
 <tr><td>Google-login is niet geladen</td><td>Zet je adblocker uit voor deze site en herlaad.</td></tr>
 <tr><td>YouTube Data API v3 staat nog niet aan</td><td>Zet hem aan via <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com">deze pagina</a>, in het juiste project.</td></tr>
 <tr><td>Het dagquotum is op</td><td>Ga morgen verder. Een import kun je met hetzelfde bestand hervatten.</td></tr>
+<tr><td>Deze playlist sorteert YouTube automatisch</td><td>Open de playlist op youtube.com en zet de sortering op <b>Handmatig</b>. Daarna kun je de volgorde in de app opslaan.</td></tr>
 <tr><td>Sessie verlopen</td><td>Log opnieuw in.</td></tr>
 </table></div>
 
 <h2 id="privacy">Privacy</h2>
-<p>De app draait volledig in je browser en praat rechtstreeks met Google. Er zit geen server tussen, en de maker van de app ontvangt geen gegevens over jou of je abonnementen. Je inlog verdwijnt als je de pagina sluit. Alleen de client-ID blijft op je apparaat staan.</p>
-<p>De app vraagt toegang om je YouTube-account te beheren, omdat opzeggen anders niet kan. Hij gebruikt die toegang alleen om abonnementen te lezen, toe te voegen en op te zeggen. Je trekt de toegang in via <a href="https://myaccount.google.com/connections">je Google-account</a>.</p>
+<p>De app draait volledig in je browser en praat rechtstreeks met Google. Er zit geen server tussen, en de maker van de app ontvangt geen gegevens over jou of je abonnementen en playlists. Je inlog verdwijnt als je de pagina sluit. Alleen de client-ID blijft op je apparaat staan.</p>
+<p>De app vraagt toegang om je YouTube-account te beheren, omdat opzeggen anders niet kan. Hij gebruikt die toegang alleen om de naam van je kanaal te tonen en om je abonnementen en playlists te lezen en te wijzigen. Je trekt de toegang in via <a href="https://myaccount.google.com/connections">je Google-account</a>.</p>
 
 <h2 id="opruimen">Helemaal verwijderen</h2>
 <ol>

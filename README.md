@@ -1,6 +1,9 @@
 # YouTube-abonnementen
 
-Webapp voor iPad, Mac, Windows en Linux om je YouTube-abonnementen te beheren: zoeken, sorteren, meerdere kanalen tegelijk opzeggen, en de lijst exporteren en importeren.
+Webapp voor iPad, Mac, Windows en Linux om je YouTube-abonnementen en playlists te beheren.
+
+- **Abonnementen:** zoeken, sorteren, meerdere kanalen tegelijk opzeggen, exporteren en importeren.
+- **Playlists:** maken, hernoemen en verwijderen, video's verplaatsen of kopiëren, volgorde wijzigen, dubbele en niet meer beschikbare video's opruimen, exporteren en importeren.
 
 - **App:** https://henk-ai.github.io/youtube-abonnementen/
 - **Handleiding:** https://henk-ai.github.io/youtube-abonnementen/handleiding.html
