@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Installatiehulp voor Abonnementenbeheer (YouTube).
 # Gebruik: bash installeer.sh
-# Werkt in Google Cloud Shell en op een Mac met 'gcloud' (en liefst 'gh').
+# Werkt in Google Cloud Shell (elk systeem), en lokaal op Mac, Linux en
+# Windows met WSL, als 'gcloud' (en liefst 'gh') geinstalleerd is.
 # Opnieuw uitvoeren kan: wat al klaar is, wordt overgeslagen.
 set -euo pipefail
 
