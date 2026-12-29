@@ -52,7 +52,7 @@ td:first-child{width:38%}
 <body>
 <main>
 <h1>Handleiding Abonnementenbeheer</h1>
-<p class="lead">De app installeren, instellen, delen en onderhouden. Alles kan vanaf een iPad of een Mac.</p>
+<p class="lead">De app installeren, instellen, delen en onderhouden. Alles werkt in de browser, op iPad, Mac, Windows en Linux.</p>
 <p><a href="./">Open de app</a></p>
 
 <ul class="routes">
@@ -77,13 +77,14 @@ td:first-child{width:38%}
 <h3>Met het installatiescript</h3>
 <ol>
   <li>Open <a href="https://console.cloud.google.com">Google Cloud Console</a> en accepteer de voorwaarden, als je hier nog nooit was.</li>
-  <li>Open <a href="https://shell.cloud.google.com">Google Cloud Shell</a>. Dat is een terminal in je browser, dus het werkt ook op een iPad.</li>
+  <li>Open <a href="https://shell.cloud.google.com">Google Cloud Shell</a>. Dat is een terminal in je browser, dus het werkt op elk systeem hetzelfde.</li>
   <li>Plak deze twee regels en druk op Enter:</li>
 </ol>
 <div class="cmd"><pre><code>curl -fsSLO https://raw.githubusercontent.com/henk-ai/youtube-abonnementen/main/installeer.sh
 bash installeer.sh</code></pre><button type="button">Kopieer</button></div>
 <p>Het script maakt je kopie op GitHub, zet GitHub Pages aan, maakt het Google-project en zet de YouTube-API aan. Het toestemmingsscherm en de client-ID kan het niet zelf maken. Daarvoor geeft het je de juiste links en vertelt het wat je invult.</p>
 <p>Aan het eind krijg je een <b>instellink</b>. Open die op elk apparaat waarop je de app wilt gebruiken. Gaat er onderweg iets mis, start het script dan gewoon opnieuw en geef dezelfde project-ID op.</p>
+<p>Liever op je eigen computer? Dat kan op een Mac of Linux met <code>gcloud</code> geïnstalleerd, en liefst ook <code>gh</code>. Op Windows heb je daar WSL voor nodig, want het script werkt niet in PowerShell of de Opdrachtprompt. Cloud Shell is op Windows de makkelijkste weg.</p>
 
 <h3>Met de hand: GitHub</h3>
 <ol>
@@ -118,7 +119,7 @@ bash installeer.sh</code></pre><button type="button">Kopieer</button></div>
   <li><b>Opzeggen:</b> vink kanalen aan, tik onderin op <b>Abonnement opzeggen</b> en bevestig.</li>
   <li><b>Ongedaan maken:</b> herstelt de laatste ronde, zolang je de pagina open houdt.</li>
   <li><b>Exporteren:</b> bewaart je hele lijst als CSV-bestand. Doe dit voordat je veel opzegt.</li>
-  <li><b>Importeren:</b> voegt kanalen uit een CSV-bestand toe. Er wordt nooit iets opgezegd.</li>
+  <li><b>Importeren:</b> voegt kanalen uit een CSV-bestand toe. Er wordt nooit iets opgezegd. Bewaar je het bestand opnieuw in Excel, kies dan weer CSV en niet .xlsx.</li>
 </ul>
 <p>Google geeft elk project 10.000 punten per dag. Opzeggen of toevoegen kost 50 punten per kanaal, dus samen zijn dat ongeveer 200 kanalen per dag. Iedereen die dezelfde client-ID gebruikt, deelt die 200.</p>
 
