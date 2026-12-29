@@ -1,6 +1,6 @@
 # YouTube-abonnementen
 
-Webapp voor iPad en Mac om je YouTube-abonnementen te beheren: zoeken, sorteren, meerdere kanalen tegelijk opzeggen, en de lijst exporteren en importeren.
+Webapp voor iPad, Mac, Windows en Linux om je YouTube-abonnementen te beheren: zoeken, sorteren, meerdere kanalen tegelijk opzeggen, en de lijst exporteren en importeren.
 
 - **App:** https://henk-ai.github.io/youtube-abonnementen/
 - **Handleiding:** https://henk-ai.github.io/youtube-abonnementen/handleiding.html
@@ -13,6 +13,8 @@ Open [Google Cloud Shell](https://shell.cloud.google.com) en plak:
 curl -fsSLO https://raw.githubusercontent.com/henk-ai/youtube-abonnementen/main/installeer.sh
 bash installeer.sh
 ```
+
+Cloud Shell draait in de browser en werkt op elk systeem. Lokaal kan het script op Mac en Linux, en op Windows via WSL.
 
 Het script maakt je eigen kopie op GitHub, zet GitHub Pages aan, maakt het Google-project en zet de YouTube-API aan. Voor het toestemmingsscherm en de client-ID krijg je de juiste links met wat je moet invullen.
 
