@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Handleiding Abonnementenbeheer</title>
+<style>
+:root{--bg:#f4f5f3;--card:#fff;--ink:#1d2421;--mut:#5d6863;--line:#dce0dc;--acc:#1f6f5c;--sel:#e3f0eb}
+@media screen and (prefers-color-scheme:dark){:root{--bg:#141817;--card:#1e2422;--ink:#e9eeeb;--mut:#9aa6a0;--line:#323a37;--acc:#58b99f;--sel:#213a33}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,system-ui,sans-serif;overflow-wrap:break-word}
+main{max-width:760px;margin:auto;padding:32px 16px 80px}
+h1{font-size:clamp(25px,7vw,34px);line-height:1.15;margin:0 0 10px;text-wrap:balance}
+h2{font-size:25px;line-height:1.25;margin:56px 0 12px;padding-top:20px;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:28px 0 6px}
+p{margin:0 0 14px}
+a{color:var(--acc)}
+.lead{font-size:19px;color:var(--mut)}
+.routes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;margin:28px 0 0;padding:0;list-style:none}
+.routes a{display:block;height:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;text-decoration:none;color:var(--ink)}
+.routes a:hover{border-color:var(--acc)}
+.routes b{display:block;color:var(--acc)}
+.routes span{color:var(--mut);font-size:15px;line-height:1.45;display:block;margin-top:4px}
+ol,ul{padding-left:24px;margin:0 0 16px}
+li{margin:7px 0}
+.routes li{margin:0}
+li::marker{color:var(--acc);font-weight:600}
+code{font:.88em/1.5 ui-monospace,Menlo,monospace;background:var(--sel);border-radius:5px;padding:2px 5px}
+.cmd{position:relative;margin:0 0 16px}
+.cmd pre{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 16px 56px;overflow-x:auto}
+.cmd pre code{background:none;padding:0}
+button,input{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:8px 14px}
+button{cursor:pointer}
+.cmd button{position:absolute;right:8px;bottom:8px;font-size:15px;background:var(--sel)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.45}
+th,td{text-align:left;vertical-align:top;padding:11px 12px 11px 0;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:600;font-size:15px}
+td:first-child{width:38%}
+.note{background:var(--sel);border-radius:12px;padding:14px 16px;margin:0 0 16px}
+.tool{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 16px}
+.tool label{display:block;font-weight:600;margin-bottom:6px}
+.tool input{width:100%;margin-bottom:10px}
+#link{display:block;margin-bottom:10px;overflow-wrap:anywhere}
+.fill{border-bottom:1px solid var(--mut);height:34px}
+@media print{body{background:#fff;font-size:11pt}main{max-width:none;padding:0}button,.routes,.tool{display:none}h2{margin-top:28px;break-after:avoid}h3{break-after:avoid}.cmd pre{padding-bottom:16px;white-space:pre-wrap}li,tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<h1>Handleiding Abonnementenbeheer</h1>
+<p class="lead">De app installeren, instellen, delen en onderhouden. Alles kan vanaf een iPad of een Mac.</p>
+<p><a href="./">Open de app</a></p>
+
+<ul class="routes">
+  <li><a href="#installeren"><b>Zelf installeren</b><span>Je eigen kopie, met je eigen Google-project.</span></a></li>
+  <li><a href="#delen"><b>Iemand laten meedoen</b><span>Stuur een link. De ander installeert niets.</span></a></li>
+  <li><a href="#instellen"><b>Opnieuw instellen</b><span>Alles bestaat nog, maar je hebt een nieuw apparaat.</span></a></li>
+  <li><a href="#storingen"><b>Iets werkt niet</b><span>Foutmeldingen en hun oplossing.</span></a></li>
+</ul>
+
+<h2 id="werking">Hoe het in elkaar zit</h2>
+<p>De app bestaat uit drie delen. Als je weet welk deel wat doet, vind je elk probleem snel terug.</p>
+<div class="scroll"><table>
+<tr><th>Deel</th><th>Wat het doet</th></tr>
+<tr><td>GitHub</td><td>Bewaart de app en zet hem via GitHub Pages op internet.</td></tr>
+<tr><td>Google Cloud-project</td><td>Geeft de app toestemming om met YouTube te praten. Hier komt de client-ID vandaan.</td></tr>
+<tr><td>Je browser</td><td>Draait de app en onthoudt de client-ID, per apparaat.</td></tr>
+</table></div>
+
+<h2 id="installeren">Zelf installeren</h2>
+<p>Je hebt een GitHub-account en een Google-account nodig. Het is gratis.</p>
+
+<h3>Met het installatiescript</h3>
+<ol>
+  <li>Open <a href="https://console.cloud.google.com">Google Cloud Console</a> en accepteer de voorwaarden, als je hier nog nooit was.</li>
+  <li>Open <a href="https://shell.cloud.google.com">Google Cloud Shell</a>. Dat is een terminal in je browser, dus het werkt ook op een iPad.</li>
+  <li>Plak deze twee regels en druk op Enter:</li>
+</ol>
+<div class="cmd"><pre><code>curl -fsSLO https://raw.githubusercontent.com/henk-ai/youtube-abonnementen/main/installeer.sh
+bash installeer.sh</code></pre><button type="button">Kopieer</button></div>
+<p>Het script maakt je kopie op GitHub, zet GitHub Pages aan, maakt het Google-project en zet de YouTube-API aan. Het toestemmingsscherm en de client-ID kan het niet zelf maken. Daarvoor geeft het je de juiste links en vertelt het wat je invult.</p>
+<p>Aan het eind krijg je een <b>instellink</b>. Open die op elk apparaat waarop je de app wilt gebruiken. Gaat er onderweg iets mis, start het script dan gewoon opnieuw en geef dezelfde project-ID op.</p>
+
+<h3>Met de hand: GitHub</h3>
+<ol>
+  <li>Maak een kopie via <a href="https://github.com/henk-ai/youtube-abonnementen/fork">Fork</a>. De eigenaar van het origineel slaat dit over.</li>
+  <li>Open in je kopie <b>Settings → Pages</b>.</li>
+  <li>Kies <b>Deploy from a branch</b>, branch <b>main</b>, map <b>/ (root)</b>, en klik op <b>Save</b>.</li>
+  <li>Na een paar minuten staat de app op <code>https://jouwnaam.github.io/youtube-abonnementen/</code>.</li>
+</ol>
+
+<h3>Met de hand: Google</h3>
+<ol>
+  <li><a href="https://console.cloud.google.com/projectcreate">Maak een project</a> en controleer daarna of het bovenin geselecteerd is.</li>
+  <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com">YouTube Data API v3</a> en klik op <b>Enable</b>.</li>
+  <li>Open <a href="https://console.cloud.google.com/auth/overview">Google Auth Platform</a>, klik op <b>Get started</b>, geef de app een naam, kies <b>External</b> en vul je e-mailadres in.</li>
+  <li>Open <a href="https://console.cloud.google.com/auth/audience">Audience</a> en voeg bij <b>Test users</b> het Google-account toe waar je YouTube-abonnementen op staan.</li>
+  <li>Open <a href="https://console.cloud.google.com/auth/clients">Clients</a>, klik op <b>Create client</b> en kies <b>Web application</b>.</li>
+  <li>Vul bij <b>Authorized JavaScript origins</b> het adres van je site in, zonder pad en zonder schuine streep aan het eind: <code data-origin>https://jouwnaam.github.io</code>. Laat <b>Authorized redirect URIs</b> leeg.</li>
+  <li>Klik op <b>Create</b> en kopieer de <b>Client ID</b>. Het client secret heb je niet nodig.</li>
+</ol>
+
+<h2 id="instellen">Instellen op een apparaat</h2>
+<ol>
+  <li>Open de instellink, of open <a href="./">de app</a> en plak de client-ID.</li>
+  <li>Klik op <b>Inloggen met Google</b> en kies het account of kanaal waar je abonnementen op staan.</li>
+  <li>Zegt Google dat de app niet geverifieerd is, kies dan <b>Geavanceerd</b> en ga door naar de app.</li>
+  <li>Vink de toegang tot YouTube aan als Google daarom vraagt.</li>
+</ol>
+<p>Client-ID kwijt? Je vindt hem terug in de app onder <b>Instellingen</b>, op een apparaat waar hij al werkt, of in Google Cloud onder <a href="https://console.cloud.google.com/auth/clients">Clients</a>.</p>
+
+<h2 id="gebruik">De app gebruiken</h2>
+<ul>
+  <li><b>Opzeggen:</b> vink kanalen aan, tik onderin op <b>Abonnement opzeggen</b> en bevestig.</li>
+  <li><b>Ongedaan maken:</b> herstelt de laatste ronde, zolang je de pagina open houdt.</li>
+  <li><b>Exporteren:</b> bewaart je hele lijst als CSV-bestand. Doe dit voordat je veel opzegt.</li>
+  <li><b>Importeren:</b> voegt kanalen uit een CSV-bestand toe. Er wordt nooit iets opgezegd.</li>
+</ul>
+<p>Google geeft elk project 10.000 punten per dag. Opzeggen of toevoegen kost 50 punten per kanaal, dus samen zijn dat ongeveer 200 kanalen per dag. Iedereen die dezelfde client-ID gebruikt, deelt die 200.</p>
+
+<h2 id="delen">Iemand laten meedoen</h2>
+<p>Er zijn drie manieren. Voor gewoon gebruik is de eerste genoeg: daar zijn geen rechten op GitHub voor nodig.</p>
+
+<h3>1. De app laten gebruiken</h3>
+<ol>
+  <li>Voeg het Google-account van de ander toe bij <a href="https://console.cloud.google.com/auth/audience">Audience → Test users</a>. Staat daar <b>In production</b>, dan kun je dit overslaan.</li>
+  <li>Maak hieronder de instellink en stuur die op.</li>
+</ol>
+<div class="tool">
+  <label for="cid">Client-ID</label>
+  <input id="cid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="….apps.googleusercontent.com">
+  <code id="link" hidden></code>
+  <button type="button" id="copy" disabled>Kopieer instellink</button>
+</div>
+<p>De ander logt in met zijn eigen Google-account en ziet alleen zijn eigen abonnementen. Een client-ID is geen wachtwoord, dus je kunt hem gewoon delen. Zonder verificatie door Google kunnen in totaal 100 mensen de app gebruiken.</p>
+
+<h3>2. Een eigen kopie laten maken</h3>
+<p>Stuur een link naar <a href="#installeren">Zelf installeren</a>. De ander krijgt dan een eigen adres, een eigen daglimiet en volledige controle, los van jou.</p>
+
+<h3>3. Laten meewerken aan de app</h3>
+<ol>
+  <li>Open je repository op GitHub en ga naar <b>Settings → Collaborators → Add people</b>.</li>
+  <li>Vul de GitHub-naam van de ander in. Die moet de uitnodiging accepteren.</li>
+  <li>Moet de ander ook bij het Google-project kunnen, voeg diegene dan toe via <a href="https://console.cloud.google.com/iam-admin/iam">IAM → Grant access</a>.</li>
+</ol>
+<p class="note">Een medewerker kan de app direct wijzigen, en die wijziging draait daarna met de YouTube-toegang van iedereen die inlogt. Geef dit alleen aan iemand die je vertrouwt. Wil je wijzigingen eerst zien, laat de ander dan een kopie maken en een pull request sturen.</p>
+
+<h2 id="storingen">Storingen</h2>
+<div class="scroll"><table>
+<tr><th>Wat je ziet</th><th>Wat je doet</th></tr>
+<tr><td>404 op het app-adres</td><td>GitHub is nog aan het publiceren, of <code>/youtube-abonnementen/</code> ontbreekt in het adres. Wacht een paar minuten en herlaad.</td></tr>
+<tr><td>Fout 403: access_denied</td><td>Het account staat niet bij <a href="https://console.cloud.google.com/auth/audience">Test users</a>. Voeg het toe. Helpt dat niet, zet de app dan op <b>Publish app</b>.</td></tr>
+<tr><td>Ineligible accounts not added</td><td>Kijk of het adres al in de lijst eronder staat. Dan is het goed.</td></tr>
+<tr><td>Publish app is grijs</td><td>Vul <a href="https://console.cloud.google.com/auth/branding">Branding</a> aan. Homepage: het app-adres. Privacy policy: <code data-privacy>https://jouwnaam.github.io/youtube-abonnementen/handleiding.html#privacy</code>. Upload geen logo.</td></tr>
+<tr><td>origin_mismatch</td><td>Het adres bij <b>Authorized JavaScript origins</b> klopt niet. Het moet precies <code data-origin>https://jouwnaam.github.io</code> zijn. Een wijziging kan even duren.</td></tr>
+<tr><td>Google-login is niet geladen</td><td>Zet je adblocker uit voor deze site en herlaad.</td></tr>
+<tr><td>YouTube Data API v3 staat nog niet aan</td><td>Zet hem aan via <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com">deze pagina</a>, in het juiste project.</td></tr>
+<tr><td>Het dagquotum is op</td><td>Ga morgen verder. Een import kun je met hetzelfde bestand hervatten.</td></tr>
+<tr><td>Sessie verlopen</td><td>Log opnieuw in.</td></tr>
+</table></div>
+
+<h2 id="privacy">Privacy</h2>
+<p>De app draait volledig in je browser en praat rechtstreeks met Google. Er zit geen server tussen, en de maker van de app ontvangt geen gegevens over jou of je abonnementen. Je inlog verdwijnt als je de pagina sluit. Alleen de client-ID blijft op je apparaat staan.</p>
+<p>De app vraagt toegang om je YouTube-account te beheren, omdat opzeggen anders niet kan. Hij gebruikt die toegang alleen om abonnementen te lezen, toe te voegen en op te zeggen. Je trekt de toegang in via <a href="https://myaccount.google.com/connections">je Google-account</a>.</p>
+
+<h2 id="opruimen">Helemaal verwijderen</h2>
+<ol>
+  <li>Verwijder het Google-project via <a href="https://console.cloud.google.com/iam-admin/settings">IAM → Settings → Shut down</a>.</li>
+  <li>Verwijder de repository op GitHub via <b>Settings → Delete this repository</b>.</li>
+</ol>
+
+<h2 id="gegevens">Bewaar deze gegevens</h2>
+<p>Print deze pagina of neem dit over in je notities. Dan weet je later meteen waar alles staat.</p>
+<table>
+<tr><td>App-adres</td><td class="fill"><span data-app></span></td></tr>
+<tr><td>GitHub-account</td><td class="fill"></td></tr>
+<tr><td>Google-account van het project</td><td class="fill"></td></tr>
+<tr><td>Project-ID</td><td class="fill"></td></tr>
+<tr><td>Client-ID</td><td class="fill"></td></tr>
+</table>
+</main>
+<script>
+const app = new URL('./', location.href).href.split('#')[0];
+if (location.protocol === 'https:') {
+  document.querySelectorAll('[data-origin]').forEach(e => e.textContent = location.origin);
+  document.querySelectorAll('[data-privacy]').forEach(e => e.textContent = app + 'handleiding.html#privacy');
+  document.querySelector('[data-app]').textContent = app;
+}
+async function copy(btn, text) {
+  const old = btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'Gekopieerd'; }
+  catch { btn.textContent = 'Kopiëren lukt niet, selecteer de tekst'; }
+  setTimeout(() => btn.textContent = old, 2000);
+}
+document.querySelectorAll('.cmd').forEach(c => c.querySelector('button').onclick = e => copy(e.target, c.querySelector('code').textContent));
+const cid = document.getElementById('cid'), link = document.getElementById('link'), btn = document.getElementById('copy');
+function make() {
+  const v = cid.value.trim(), good = /^[\w-]+\.apps\.googleusercontent\.com$/.test(v);
+  link.hidden = btn.disabled = !good;
+  link.textContent = good ? app + '#client=' + v : '';
+}
+try { cid.value = localStorage.getItem('yt-client-id') || ''; } catch {}
+cid.oninput = make; make();
+btn.onclick = () => copy(btn, link.textContent);
+</script>
+</body>
+</html>
